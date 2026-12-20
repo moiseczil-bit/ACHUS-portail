@@ -5,6 +5,35 @@ Slogan : « Lajenès se lavni peyi an ».
 
 Ce document est pour la personne qui gère le site, pas pour un développeur.
 
+## Configuration Supabase sur Vercel — 19 décembre 2026
+
+**Audit** : le portail est un site statique HTML/CSS/JS, sans Next.js. Avant cette correction, aucune variable Supabase n’était lue : l’URL et une clé publique étaient inscrites dans `js/app.js` et `js/reinitialiser.js`. Le projet Vercel `achus-portail` a été vérifié : aucune variable d’environnement n’y était définie. L’absence de variables ne suffisait donc pas, à elle seule, à expliquer une panne de l’ancienne version.
+
+**Configuration attendue après cette correction** : dans Vercel → **achus-portail → Settings → Environment Variables**, ajouter exactement ces deux noms, avec les cases **Production**, **Preview** et **Development** :
+
+| Nom exact | Valeur à copier depuis le projet Supabase **Achus** |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | **Connect → Project URL**. Selon l’interface, cette URL apparaît aussi dans les réglages Data API. Choisir le projet de référence `hyktpddailftuwmbakdm`. |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | **Settings → API Keys → Publishable key**, commençant par `sb_publishable_`. |
+
+Dans les interfaces récentes, le menu s’appelle **API Keys** plutôt que **API**. Le dialogue **Connect** fournit aussi l’URL et la clé publique. Ne pas copier `Secret key`, `service_role`, une clé `sb_secret_`, un mot de passe ou une URL de connexion Postgres. Ce site ne nécessite **aucune** variable `SUPABASE_SERVICE_ROLE_KEY` ; `NEXT_PUBLIC_SUPABASE_ANON_KEY` n’est pas utilisée par cette version. Les trois environnements pointent vers les données réelles si vous y copiez les mêmes valeurs Achus. Le workflow GitHub historique `supabase-keepalive.yml` lit séparément les secrets Actions `SUPABASE_URL` et `SUPABASE_ANON_KEY` ; ils ne configurent pas le site sur Vercel.
+
+**Fonctionnement** : `npm run build` (ou `node scripts/preparer-publication.mjs`) valide les deux variables, prépare `dist/` et y génère `configuration-publique.json` avec seulement l’URL et la clé publique. Le préfixe `NEXT_PUBLIC_` n’a pas d’effet automatique dans ce site statique : c’est ce script qui effectue l’injection. Les deux écrans de connexion utilisent le même chargeur. Les valeurs ne sont ni codées dans les sources ni journalisées par le script. Une variable absente, une URL incorrecte ou une clé non publique fait échouer le build. `.env.example` est un modèle vide ; `.env.local` et les autres fichiers de valeurs sont ignorés par Git.
+
+**Diagnostic** : ouvrir `/diagnostic` sur Vercel (ou `/diagnostic.html` sur un serveur statique). La page française vérifie en lecture seule `/auth/v1/settings` et la fonction existante `/rest/v1/rpc/ping`. Elle indique séparément les succès, refus HTTP et problèmes réseau, sans afficher les clés, les réponses du serveur ni les données des membres. Un résultat positif confirme ces deux services ; il ne prouve pas la validité d’un mot de passe, les politiques RLS ni tous les parcours métier. Aucune migration n’est requise.
+
+**Redéploiement, sans modifier main** :
+
+1. Ajouter les deux variables dans Vercel pour les environnements voulus, puis enregistrer.
+2. Déployer la branche `codex/configuration-supabase-vercel` en **Preview** depuis le dépôt GitHub connecté. Une prévisualisation créée avant l’ajout des variables doit être **redéployée** : les anciens déploiements conservent leur configuration.
+3. Vérifier les réglages issus de `vercel.json` : framework **Other**, commande `node scripts/preparer-publication.mjs`, sortie `dist`. Le build ne nécessite pas les dépendances de test. Les éventuelles protections Vercel restent actives.
+4. Ouvrir `/diagnostic` sur **le nouveau déploiement**, puis essayer connexion/déconnexion avec votre propre compte. Si le retour par courriel doit viser Vercel, vérifier aussi les URL autorisées dans Supabase Auth ; la récupération reste actuellement dirigée vers le domaine officiel existant.
+5. Pour une mise en production, sélectionner explicitement cette branche et l’environnement Production dans Vercel, après la recette. Ne pas fusionner dans `main` pour cette intervention. Aucun domaine ou enregistrement DNS n’est déplacé automatiquement.
+
+**Tests reproductibles** : `npm ci`, puis `npx playwright install chromium`. Exécuter `npm run test:diagnostic`, `npm run test:interface` et `npm run test:recuperation`. Le test du diagnostic construit le site avec des valeurs **fictives**, vérifie le refus des clés privées et les scénarios d’erreur ; ne pas publier son dossier `dist/`. Pour un essai local réel, copier `.env.example` vers `.env.local`, remplir les deux valeurs hors Git et lancer `node --env-file=.env.local scripts/preparer-publication.mjs`, puis servir `dist/` par HTTP. La connexion réelle à Achus doit être confirmée sur le déploiement configuré.
+
+**Validation effectuée** : les trois suites ci-dessus ont réussi localement (Chromium 158 pour les parcours navigateur). Le build valide, les configurations refusées, l’absence de variable privée dans la sortie, le diagnostic mobile et la récupération de compte ont été vérifiés avec une API fictive. Le build Vercel réel et la connexion live restent à confirmer après ajout des valeurs par le responsable. Aucun déploiement de production n’a été effectué et `main` n’est pas modifiée. Pour tout hébergement statique, publier désormais le dossier `dist/` obtenu après un build configuré ; copier seulement les sources ne suffit plus.
+
 ## Mot de passe oublié — 16 novembre 2026
 
 **Fait dans le code** : lien « Mot de passe oublié ? » sur la connexion ; page `reinitialiser.html` pour demander le courriel et choisir un nouveau mot de passe après validation d’un lien Supabase. Confirmation du mot de passe, commande afficher/masquer, délais bornés, message neutre sans révéler l’existence d’un compte, limite locale de renvoi d’une minute et messages français pour les erreurs. Les limites réelles et la validité des liens sont contrôlées par Supabase. Aucun secret administrateur ni migration SQL.

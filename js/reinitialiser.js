@@ -1,3 +1,4 @@
+import { chargerConfiguration, ErreurConfiguration } from './configuration.js';
 // La session de récupération reste en mémoire sur cette page, sans toucher à
 // celle du portail. Aucun mot de passe ou jeton n'est conservé par notre code.
 const $ = id => document.getElementById(id);
@@ -13,6 +14,7 @@ function message(texte, erreur = false) {
   zone.textContent = texte; zone.className = 'msg ' + (erreur ? 'err' : 'info');
 }
 function erreurFR(e) {
+  if (e instanceof ErreurConfiguration) return e.message;
   const texte = e?.message || '';
   if (/rate|429|too many/i.test(texte)) return 'Trop de demandes rapprochées. Patientez quelques minutes avant de réessayer.';
   if (/expired|invalid.*token|session.*missing|not authenticated/i.test(texte)) return 'Ce lien est expiré ou déjà utilisé. Demandez un nouveau lien ci-dessous.';
@@ -27,7 +29,8 @@ function limiter(promesse) {
 async function obtenirClient() {
   if (!clientPromesse) clientPromesse = (async () => {
     await import('./vendor/supabase-2.49.4.js');
-    client = window.supabase.createClient('https://hyktpddailftuwmbakdm.supabase.co', 'sb_publishable_9B8gTwnHPR5PtJokvusYVQ_3wSw0Mjr', {
+    const configuration = await chargerConfiguration();
+    client = window.supabase.createClient(configuration.supabaseUrl, configuration.supabasePublishableKey, {
       auth: { storageKey: 'achus-recuperation', persistSession: false, autoRefreshToken: false, detectSessionInUrl: true },
       global: { fetch: async (url, options = {}) => {
         const controle = new AbortController(); const timer = setTimeout(() => controle.abort(), 20000);

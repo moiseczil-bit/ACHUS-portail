@@ -1,3 +1,4 @@
+import { chargerConfiguration } from "./configuration.js";
 import { creerPhotosProfil } from "./photos-profil.js";
 import { creerCommunaute } from "./communaute.js";
 import { creerCollaboration } from "./collaboration.js";
@@ -6,9 +7,6 @@ import {
   telechargerCartePng, telechargerCartePdf, telechargerCertificatPdf, imprimerCertificat,
   EXEMPLE
 } from "./documents.js";
-
-const SUPA_URL = "https://hyktpddailftuwmbakdm.supabase.co";
-const SUPA_KEY = "sb_publishable_9B8gTwnHPR5PtJokvusYVQ_3wSw0Mjr";
 
 const STATUTS = [
   ["en_attente", "En attente"],
@@ -76,8 +74,8 @@ async function requeteBornee(url, options = {}) {
 async function obtenirClient() {
   if (supabase) return supabase;
   if (!chargementClient) {
-    chargementClient = import('./vendor/supabase-2.49.4.js').then(() => {
-      supabase = window.supabase.createClient(SUPA_URL, SUPA_KEY, {
+    chargementClient = Promise.all([import('./vendor/supabase-2.49.4.js'), chargerConfiguration()]).then(([, configuration]) => {
+      supabase = window.supabase.createClient(configuration.supabaseUrl, configuration.supabasePublishableKey, {
         auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
         global: { fetch: requeteBornee }
       });

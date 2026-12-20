@@ -1,6 +1,7 @@
 // Navigateur → adaptateur de test → Postgres local avec RLS.
 // Le SDK et les appels distants sont remplacés UNIQUEMENT dans ce serveur de test.
 import assert from 'node:assert/strict';
+import { configurationTest } from './configuration-test.mjs';
 import { createServer } from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
 import { resolve, extname } from 'node:path';
@@ -83,7 +84,7 @@ export function createClient() {
   const user = {id:localStorage.getItem('achus-test-user'),email:'test@example.ht'};
   return { from: table=>new Requete(table), rpc:(name,params={})=>new Requete(null,name,params),
     storage:{from:bucket=>({createSignedUrl:path=>storageRequest('sign',bucket,path),upload:(path,file)=>storageRequest('upload',bucket,path,file),remove:paths=>storageRequest('remove',bucket,paths[0])})},
-    auth:{getSession:async()=>({data:{session:{user}}}),signOut:async()=>({error:null})} };
+    auth:{getSession:async()=>({data:{session:user.id?{user}:null}}),signOut:async()=>({error:null})} };
 }
 window.supabase={createClient};`;
 const tables = new Set(['membres', 'messages', 'presences_evenements', 'presences', 'evenements', 'annonces', 'historique_statuts', 'journal_admin', 'publications', 'commentaires', 'liens_familiaux', 'appels', 'reunions']);
@@ -168,6 +169,7 @@ const server = createServer(async (req, res) => {
       catch (e) { data = { data: null, error: { code: e.code, message: e.message } }; }
       res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(data)); return;
     }
+    if (req.url === '/configuration-publique.json') { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(configurationTest)); return; }
     const path = resolve(root, '.' + (req.url === '/' ? '/index-portail.html' : req.url.split('?')[0]));
     if (!path.startsWith(root + '/')) { res.writeHead(403).end(); return; }
     res.setHeader('Content-Type', { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.png': 'image/png', '.woff2': 'font/woff2' }[extname(path)] || 'text/plain');

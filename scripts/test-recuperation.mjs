@@ -1,11 +1,13 @@
 // Véritable SDK Supabase, API Auth fictive : aucun courriel ni mot de passe réel.
 import assert from 'node:assert/strict';
+import {configurationTest} from './configuration-test.mjs';
 import {createServer} from 'node:http';
 import {readFile,mkdir} from 'node:fs/promises';
 import {resolve,extname} from 'node:path';
 import {chromium} from 'playwright';
 const root=resolve(new URL('..',import.meta.url).pathname);
 const server=createServer(async(req,res)=>{try{
+ if(req.url==='/configuration-publique.json'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify(configurationTest));return;}
  const p=resolve(root,'.'+(req.url.split('?')[0]==='/'?'/index-portail.html':req.url.split('?')[0]));
  if(!p.startsWith(root+'/')){res.writeHead(403).end();return;}
  res.setHeader('Content-Type',({'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.woff2':'font/woff2'})[extname(p)]||'application/octet-stream');res.end(await readFile(p));

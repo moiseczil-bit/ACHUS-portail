@@ -2,6 +2,13 @@
 import { readdir, readFile, mkdir, writeFile, rm } from 'node:fs/promises';
 import { resolve, relative, extname, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { validerConfigurationPublique } from '../js/configuration.js';
+
+// Liste fermée : aucune autre variable (notamment une clé secrète) n'est exportée.
+const configuration = validerConfigurationPublique({
+  supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL?.trim(),
+  supabasePublishableKey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim()
+});
 
 const racine = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const sortie = resolve(racine, 'dist');
@@ -16,7 +23,7 @@ async function fichiers(dossier) {
   }
   return liste;
 }
-const liste = ['index-portail.html', 'reinitialiser.html'];
+const liste = ['index-portail.html', 'reinitialiser.html', 'diagnostic.html'];
 for (const dossier of ['js', 'css', 'assets']) liste.push(...await fichiers(dossier));
 await rm(sortie, { recursive: true, force: true });
 for (const chemin of liste) {
@@ -25,4 +32,5 @@ for (const chemin of liste) {
   await mkdir(dirname(cible), { recursive: true });
   await writeFile(cible, await readFile(resolve(racine, chemin)));
 }
-console.log(`${liste.length} fichiers statiques préparés dans dist/.`);
+await writeFile(resolve(sortie, 'configuration-publique.json'), JSON.stringify(configuration) + '\n');
+console.log(`${liste.length + 1} fichiers statiques préparés dans dist/. Configuration publique validée.`);

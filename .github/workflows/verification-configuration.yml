@@ -1,0 +1,24 @@
+name: Vérification de la configuration Supabase
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Build et diagnostic sans données réelles
+        run: npm run test:diagnostic
+      - name: Parcours du portail
+        run: npm run test:interface
+      - name: Récupération de compte fictive
+        run: npm run test:recuperation
