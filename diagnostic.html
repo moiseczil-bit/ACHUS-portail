@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Diagnostic de connexion — ACHUS</title>
+  <link rel="stylesheet" href="css/portail.css">
+</head>
+<body>
+  <main class="panneau" style="max-width:680px;margin:24px auto;padding:24px">
+    <h1>Diagnostic de connexion</h1>
+    <p>Vérification en lecture seule des services Supabase. Aucune donnée de membre n’est consultée.</p>
+    <p id="diagnostic-etat" role="status" aria-live="polite">Vérification en cours…</p>
+    <ul id="diagnostic-details"></ul>
+    <p class="meta">Un résultat positif confirme l’accès aux services publics et à la fonction ping. Il ne valide pas un mot de passe ni les droits d’un compte.</p>
+    <button id="diagnostic-reessayer" class="btn btn-navy" type="button">Vérifier à nouveau</button>
+    <p><a href="/">Retour au portail</a></p>
+  </main>
+  <script type="module" src="js/diagnostic.js"></script>
+</body>
+</html>

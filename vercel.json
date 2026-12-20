@@ -4,5 +4,12 @@
   "installCommand": "",
   "buildCommand": "node scripts/preparer-publication.mjs",
   "outputDirectory": "dist",
-  "rewrites": [{ "source": "/", "destination": "/index-portail.html" }]
+  "rewrites": [
+    { "source": "/", "destination": "/index-portail.html" },
+    { "source": "/diagnostic", "destination": "/diagnostic.html" }
+  ],
+  "headers": [{
+    "source": "/configuration-publique.json",
+    "headers": [{ "key": "Cache-Control", "value": "no-store" }]
+  }]
 }

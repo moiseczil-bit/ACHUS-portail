@@ -3,6 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build": "node scripts/preparer-publication.mjs",
+    "test:configuration": "node scripts/test-configuration.mjs",
+    "test:diagnostic": "node scripts/test-configuration.mjs && node scripts/test-diagnostic.mjs",
     "test": "bash scripts/test-migration.sh",
     "test:interface": "node scripts/test-interface.mjs",
     "test:recuperation": "node scripts/test-recuperation.mjs"
